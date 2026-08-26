@@ -1,0 +1,15 @@
+[project]
+name = "neuro-san-slayer"
+version = "0.1.0"
+description = "Spire Coach — an agentic Slay the Spire 2 overlay built on neuro-san"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "anthropic>=0.125.0",
+    "neuro-san-studio>=0.3.20",
+    "pillow>=12.3.0",
+    "pyobjc-framework-applicationservices>=12.2.2",
+    "pyobjc-framework-cocoa>=12.2.2",
+    "pyobjc-framework-quartz>=12.2.2",
+    "python-dotenv>=1.2.3",
+]

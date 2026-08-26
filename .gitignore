@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets and local config
+.env
+
+# neuro-san runtime output
+logs/
+*.db
+registries/generated/*.hocon
+
+# Local captures
+*.png
+!docs/*.png

@@ -1,0 +1,35 @@
+Spire Coach
+Copyright 2026 <COPYRIGHT HOLDER>
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not
+use this file except in compliance with the License. You may obtain a copy of
+the License in the accompanying LICENSE file, or at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+------------------------------------------------------------------------------
+Third-party material redistributed in this repository
+------------------------------------------------------------------------------
+
+This product includes template files from neuro-san-studio,
+Copyright 2025-2026 Cognizant Technology Solutions Corp
+(https://www.cognizant.com/), licensed under the Apache License, Version 2.0.
+
+The following files originate there and retain their original copyright
+headers:
+
+    mcp/mcp_info.hocon
+    registries/aaosa.hocon
+    registries/aaosa_basic.hocon
+    registries/aaosa_basic_debug.hocon
+    registries/expertise_scoping_instructions.hocon
+    registries/music_nerd.hocon
+
+------------------------------------------------------------------------------
+Trademarks
+------------------------------------------------------------------------------
+
+Slay the Spire 2 is a trademark of Mega Crit Games, LLC. This project is an
+unofficial fan tool and is neither affiliated with nor endorsed by Mega Crit.
+It contains no game assets: it reads the player's own installed copy locally
+and redistributes no game content.

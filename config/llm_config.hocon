@@ -1,0 +1,7 @@
+{
+    # Shared LLM configuration for every agent network in this project.
+    # Change the model here and every agent follows.
+    "llm_config": {
+        "model_name": "claude-opus-5"
+    }
+}
