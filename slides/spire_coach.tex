@@ -1,0 +1,113 @@
+% Spire Coach -- two-slide overview.
+% Build:  latexmk -pdf spire_coach.tex     (or: pdflatex spire_coach.tex)
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\definecolor{ink}{HTML}{221C24}
+\definecolor{gold}{HTML}{B8892B}
+\definecolor{ember}{HTML}{C0453C}
+\definecolor{steel}{HTML}{3F6BA8}
+\definecolor{paper}{HTML}{F5F2ED}
+\definecolor{muted}{HTML}{6E6A72}
+
+\setbeamercolor{normal text}{fg=ink,bg=paper}
+\setbeamercolor{frametitle}{fg=paper,bg=ink}
+\setbeamercolor{framesubtitle}{fg=muted}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamerfont{framesubtitle}{size=\small,shape=\itshape}
+\setbeamersize{text margin left=6mm,text margin right=6mm}
+
+% Text styles used inside nodes. Declarations, so {\bxhead text} works.
+\newcommand{\bxhead}{\bfseries\small\color{ink}}
+\newcommand{\bxsub}{\scriptsize\color{muted}}
+\newcommand{\bxcode}{\ttfamily\scriptsize\color{ink}}
+
+\tikzset{
+  box/.style   ={rounded corners=3pt, draw=ink!35, fill=white, line width=.8pt,
+                 inner sep=6pt, align=center},
+  accent/.style={draw=#1, line width=1.2pt},
+  flow/.style  ={-{Stealth[length=5pt]}, line width=1pt, draw=ink!65},
+  lbl/.style   ={font=\scriptsize, text=muted, fill=paper, inner sep=2pt},
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------- slide 1 --
+\begin{frame}{Spire Coach: the three moving parts}
+\framesubtitle{An in-game coach for Slay the Spire 2, built on the neuro-san agent framework}
+\centering
+\begin{tikzpicture}[scale=1,every node/.style={transform shape}]
+
+\node[box, accent=ember, text width=5.2cm] (game) at (0,2.55) {
+  {\bxhead Slay the Spire 2}\\[3pt]
+  {\bxsub Godot 4.5 / C\#, launched through Steam}\\[5pt]
+  {\bxsub \emph{exposes:} the game window}\\
+  {\bxsub \texttt{current\_run.save}}
+};
+
+\node[box, accent=steel, text width=5.0cm] (ui) at (-4.3,-1.35) {
+  {\bxhead Overlay (macOS, Cocoa)}\\[3pt]
+  {\bxsub Floating panel above the game}\\[5pt]
+  {\bxsub global hotkey $\cdot$ window capture}\\
+  {\bxsub transcript $\cdot$ streaming status}
+};
+
+\node[box, accent=gold, text width=5.4cm] (ns) at (4.3,-1.35) {
+  {\bxhead neuro-san agent network}\\[3pt]
+  {\bxsub \texttt{SpireCoach} routes; specialists reason}\\[5pt]
+  {\bxsub CombatAdvisor $\cdot$ DeckArchitect}\\
+  {\bxsub MapRouter $\cdot$ SpireLore\,(web)}\\
+  {\bxsub coded tools read screen + save}
+};
+
+\draw[flow] (game.west) to[out=180,in=90] node[lbl,pos=.62,left=1pt] {pixels} (ui.north);
+\draw[flow] (game.east) to[out=0,in=90]   node[lbl,pos=.62,right=1pt] {save file} (ns.north);
+\draw[flow] ([yshift=3pt]ui.east) -- node[lbl,above] {question + screenshot} ([yshift=3pt]ns.west);
+\draw[flow] ([yshift=-7pt]ns.west) -- node[lbl,below] {answer} ([yshift=-7pt]ui.east);
+
+\end{tikzpicture}
+
+\vspace{2mm}
+
+\end{frame}
+
+% ---------------------------------------------------------------- slide 2 --
+\begin{frame}{How an answer gets made}
+\framesubtitle{Three inputs are fused into one trusted game state, then routed to one specialist}
+\centering
+\begin{tikzpicture}[scale=1,every node/.style={transform shape}]
+
+% Top lane: the question travels straight to the coordinator.
+\node[box, text width=2.5cm] (q)     at (-5.85, 1.95) {{\bxhead Your question}\\[2pt]{\bxsub ``what do I play?''}};
+\node[box, accent=gold, text width=2.7cm] (route) at (1.50, 1.95) {{\bxhead SpireCoach}\\[2pt]{\bxsub routes on \texttt{screen}}};
+\node[box, text width=2.6cm] (spec)  at (4.90, 1.95) {{\bxsub CombatAdvisor}\\{\bxsub DeckArchitect}\\{\bxsub MapRouter}\\{\bxsub SpireLore $\rightarrow$ web}};
+
+% Bottom lane: the two machine-readable sources are fused first.
+\node[box, text width=2.5cm] (s)  at (-5.85,-0.55) {{\bxhead Screen contents}\\[2pt]{\bxsub window grab}};
+\node[box, text width=2.5cm] (sv) at (-5.85,-2.45) {{\bxhead Run save state}\\[2pt]{\bxsub \texttt{current\_run.save}}};
+\node[box, accent=steel, text width=2.9cm] (merge) at (-2.30,-1.50) {{\bxhead ReadGameScreen}\\[2pt]{\bxsub vision reads the board;}\\{\bxsub the save overrides it}};
+\node[box, text width=3.1cm, fill=ink!4] (state) at (1.50,-1.50) {{\bxcode screen: "combat"}\\{\bxcode deck: [27 cards]}\\{\bxcode enemies: [hp, intent]}\\{\bxcode relics: [exact ids]}};
+\node[box, accent=ember, text width=2.6cm] (ans) at (5.30,-1.50) {{\bxhead Answer}\\[2pt]{\bxsub the play, in order,}\\{\bxsub with the math}};
+
+\draw[flow] (s.east)  -- (merge.west);
+\draw[flow] (sv.east) to[out=0,in=220] (merge.south west);
+\draw[flow] (merge.east) -- (state.west);
+\draw[flow] (state.north) -- node[lbl,right=2pt] {one JSON state} (route.south);
+\draw[flow] (q.east) -- (route.west);
+\draw[flow] (route.east) -- (spec.west);
+\draw[flow] (spec.south) to[out=270,in=90] (ans.north);
+
+\end{tikzpicture}
+
+\vspace{1mm}
+
+\end{frame}
+
+\end{document}
