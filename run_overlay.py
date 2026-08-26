@@ -64,11 +64,11 @@ def cmd_check() -> int:
 
     save = read_run_save()
     if "error" in save:
-        print(f"  run save          not found — deck advice falls back to the screenshot")
+        print("  run save           not found — deck advice falls back to the screenshot")
         print(f"      -> {save.get('message', '')}")
     else:
         age = save.get("age_seconds", -1)
-        print(f"  run save          {save['character']} act {save['act']}, "
+        print(f"  run save           {save['character']} act {save['act']}, "
               f"{save['deck_size']} cards, {len(save['relics'])} relics ({age}s old)")
         if not save.get("schema_recognised"):
             print(f"      -> {save.get('note', '')}")

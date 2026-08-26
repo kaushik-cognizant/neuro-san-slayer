@@ -2,9 +2,10 @@
 
 An agentic **Slay the Spire 2** assistant built on [neuro-san](https://github.com/cognizant-ai-lab/neuro-san-studio).
 
-Press a hotkey over the game and a panel floats on top of it, Steam-overlay style. It
-grabs the screen, a vision agent transcribes the board into structured state, and a small
-network of specialist agents argues out the right play. Ask "what should I play this turn?"
+Press a hotkey over the game and a panel floats on top of it, Steam-overlay style. Each
+question grabs the screen afresh, a vision agent transcribes the board into structured
+state, the game's own save file fills in the deck, and a small network of specialist
+agents argues out the right play. Ask "what should I play this turn?"
 and you get the line, in order, with the damage math.
 
 ```
@@ -12,6 +13,7 @@ return ──► capture screen ──► ┌─────────── n
                               │  SpireCoach   (routes, compiles) │
                               │    ├─ ReadGameScreen  (vision)   │
                               │    ├─ ReadRunState  (save file)  │
+                              │    ├─ DescribeSpecialists        │
                               │    ├─ CombatAdvisor              │
                               │    ├─ DeckArchitect              │
                               │    ├─ MapRouter                  │
@@ -26,7 +28,8 @@ return ──► capture screen ──► ┌─────────── n
 - macOS (built and tested on macOS 26.5, Apple Silicon)
 - Slay the Spire 2 — the native macOS Steam build
 - Python 3.13+ and [`uv`](https://docs.astral.sh/uv/)
-- An `ANTHROPIC_API_KEY`
+- An `ANTHROPIC_API_KEY` (an `OPENAI_API_KEY` is optional, and only used by
+  `tests/eval_vision_models.py` when comparing against GPT models)
 
 ## Setup
 
@@ -56,7 +59,7 @@ Spire Coach — preflight
   screen recording   granted
   slay the spire 2   running (1920x1080)
   hotkey ⇧⌘Space      available (cmd+shift+space)
-  run save          Ironclad act 3, 27 cards, 11 relics (94s old)
+  run save           Ironclad act 3, 27 cards, 11 relics (94s old)
   neuro-san server   up (localhost:8080, agent 'spire_coach')
 ----------------------------------------------
   ready
@@ -76,11 +79,11 @@ In another, the overlay:
 uv run python run_overlay.py
 ```
 
-Now play. Press **⌥Space** over the game.
+Now play. Press **⇧⌘Space** over the game.
 
 | Key | |
 |---|---|
-| `⌥Space` | show / hide the overlay |
+| `⇧⌘Space` | show / hide the overlay |
 | `return` | ask |
 | `⌘R` | check what the coach can see right now (captures are automatic) |
 | `⌘K` | clear the transcript and start a fresh conversation |
@@ -93,10 +96,10 @@ Follow-ups keep their context, so "why not the other one?" works — and now you
 see what "the other one" was. `⌘K` drops the transcript and resets the server-side
 context together, so a new run does not inherit the last one's conversation.
 
-Change the hotkey with `SPIRE_HOTKEY=cmd+shift+space` or `--hotkey`. Note that the
-shipped `.env` already sets `SPIRE_HOTKEY=cmd+shift+space`, so that — not `⌥Space` —
-is what the overlay binds until you change it. Whatever is live is printed at startup,
-shown in `--check`, and spelled out in the panel footer.
+The built-in default is `⌥Space`, but the shipped `.env` sets
+`SPIRE_HOTKEY=cmd+shift+space`, so `⇧⌘Space` is what actually binds. Change it there or
+with `--hotkey`. Whatever is live is printed at startup, shown in `--check`, and spelled
+out in the panel footer, so the three can never disagree.
 
 On more than one display the panel opens centred on whichever screen the game is on,
 re-checked every time it comes up, so a game on an external monitor gets the panel
@@ -113,8 +116,8 @@ costs nothing — it only reports which window the next capture will target.
 captures the game window by ID — which also means anything layered above the game,
 including the panel itself, is absent from the shot, so it can stay on screen while it
 captures. (The whole-display fallback, used only when the game window cannot be found,
-has no such protection, so the panel is pulled off screen for it.) It
-downscales it to 1568px on the long edge — the point beyond which Anthropic
+has no such protection, so the panel is pulled off screen for it.) The capture is
+downscaled to 1568px on the long edge — the point beyond which Anthropic
 downscales anyway — and puts it in neuro-san's `sly_data` side-channel. Only
 `ReadGameScreen` opens it. Everything downstream reasons over compact JSON:
 
@@ -122,7 +125,8 @@ downscales anyway — and puts it in neuro-san's `sly_data` side-channel. Only
 {
   "screen": "combat",
   "run": { "character": "Ironclad", "hp": 42, "max_hp": 61, "gold": 143,
-           "relics": ["Burning Blood", "Vajra"], "potions": ["Fire Potion"] },
+           "relics": ["Burning Blood", "Vajra"], "potions": ["Fire Potion"],
+           "deck_size": 27, "deck": ["3x Strike", "3x Defend", "Bash", "Inflame+"] },
   "combat": {
     "enemies": [ { "name": "Cultist", "hp": 22, "block": 5,
                    "intent_damage": 6, "intent_hits": 3 } ],
@@ -139,10 +143,8 @@ The table covers every value `SCREEN_KINDS` can produce, and
 `potion_reward` silently bypassed `DeckArchitect` for a while before that guard existed.
 When a question does not fit the table, `SpireCoach` calls `DescribeSpecialists`, which
 reads the roster out of this network's own HOCON, so routing degrades to a lookup rather
-than a guess. That is the part AAOSA would have bought, without a Determine round-trip
-per question. `SpireLore` handles
-rules and tier questions and has web search, because Slay the Spire 2 is in early access
-and is patched faster than any model's training data.
+than a guess. `SpireLore` handles rules and tier questions and has web search, because
+Slay the Spire 2 is in early access and is patched faster than any model's training data.
 
 **No numbers are trusted from memory.** The vision agent transcribes card text verbatim
 off the screen, and anything it can't read reliably goes in `unreadable` rather than
@@ -172,14 +174,6 @@ file you already own. A missing or unparseable save is not fatal: `run_save.used
 Questions purely about run composition ("what's in my deck?") skip the screenshot and the
 vision call entirely and go straight to `ReadRunState`.
 
-### Why no AAOSA
-
-neuro-san's AAOSA protocol adds a Determine round-trip before every Fulfill. The
-routing here is a lookup on one field, so plain hierarchical tool-calling gets the
-same answers with one less round trip per question. If you add agents with genuinely
-overlapping claims, switch to `include "registries/aaosa_basic.hocon"` and wire up
-`${aaosa_call}` / `${aaosa_command}` — the templates are already in `registries/`.
-
 ## Layout
 
 ```
@@ -196,8 +190,14 @@ overlay/
   capture.py                      window-targeted screen capture
   hotkey.py                       Carbon global hotkey
   client.py                       neuro-san streaming client
-tests/mock_screen.py              synthetic game screen for testing
+tests/
+  mock_screen.py                  synthetic combat screen, no game needed
+  test_run_save_merge.py          screen/save merge rules
+  test_routing_coverage.py        every screen kind has a route
+  eval_vision_models.py           score vision models against known ground truth
+slides/spire_coach.tex            two-slide overview
 run_overlay.py                    entry point
+LICENSE, NOTICE                   Apache-2.0 and attribution
 ```
 
 ## Development
@@ -232,10 +232,17 @@ The nsflow UI at <http://localhost:4173/> shows the network graph and lets you t
 | `registries/spire_coach.hocon` | `effort` per agent — `low` for routing and transcription, `high` for the advisors that do the math |
 | `.env` → `SPIRE_VISION_MODEL` | model used by the vision tool. `tests/eval_vision_models.py` scores candidates; on a **real combat board** Opus 5 was clean in 24/24 trials, Sonnet 5 dropped an enemy block or intent to 0 in 2 of 24, and GPT-5.4-mini missed block and floor. Synthetic screens do not separate them — grade on real art. |
 | `.env` → `SPIRE_MAX_IMAGE_PX` | screenshot long edge; lower is cheaper and blurrier |
+| `.env` → `SPIRE_SEARCH_MODEL` | model behind `SpireLore`'s web search (default `claude-sonnet-5` — synthesising search results is not the damage math) |
+| `.env` → `SPIRE_SEARCH_MAX_USES` | searches allowed per lookup (default 3) |
+| `.env` → `SPIRE_HOTKEY` | the global toggle, e.g. `cmd+shift+space` |
+| `.env` → `SPIRE_SAVE_PATH` | override where `current_run.save` is found; `SPIRE_STEAM_APP_ID` overrides the app id |
 
-A combat question costs roughly 15k tokens and takes about 50 seconds — four sequential
-LLM turns plus the vision pass. Most of that is the advisors thinking at `high` effort;
-drop them to `medium` if you want it snappier.
+Measured on a real combat board: **50.6s, 19,396 tokens, 4 requests, about $0.15** — the
+coordinator, the vision read, the advisor, and the compile. The vision call is a direct
+SDK call from the coded tool, so it is billed on top of that token count rather than
+inside it. Most of the wall clock is the advisors thinking at `high` effort; drop them to
+`medium` if you want it snappier. Questions that skip the screenshot — "what's in my
+deck?" — come back in a fraction of that.
 
 ## Known limits
 
